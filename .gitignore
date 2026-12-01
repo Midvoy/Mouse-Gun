@@ -1,0 +1,4 @@
+.DS_Store
+node_modules/
+dist/*
+!dist/鼠标枪-试玩版.zip

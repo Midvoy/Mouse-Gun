@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width,initial-scale=1" />
+    <meta name="theme-color" content="#191d1c" />
+    <title>鼠标枪 · 决斗场</title>
+    <link rel="icon" href="./icon.svg" />
+    <link rel="stylesheet" href="./style.css" />
+  </head>
+  <body>
+    <audio id="soundtrack" src="./dust-canyon.wav" preload="none" loop></audio>
+    <svg class="defs" xmlns="http://www.w3.org/2000/svg">
+      <defs>
+        <symbol id="i-sound" viewBox="0 0 24 24">
+          <path d="M11 5 6 9H3v6h3l5 4zM15 8q4 4 0 8m3-11q7 7 0 14" />
+        </symbol>
+        <symbol id="i-mute" viewBox="0 0 24 24"><path d="M11 5 6 9H3v6h3l5 4zm5 4 6 6m0-6-6 6" /></symbol>
+        <symbol id="i-music" viewBox="0 0 24 24">
+          <path d="M9 17V6l11-3v12M9 10l11-3" /><ellipse cx="6" cy="18" rx="3" ry="2" /><ellipse cx="17" cy="16" rx="3" ry="2" />
+        </symbol>
+        <symbol id="i-music-off" viewBox="0 0 24 24">
+          <path d="M9 17v-4m4-8 7-2v12M3 3l18 18" /><ellipse cx="6" cy="18" rx="3" ry="2" />
+        </symbol>
+        <symbol id="i-help" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="9" />
+          <path d="M9.5 9a2.5 2.5 0 1 1 4 2c-1 .7-1.5 1-1.5 3m0 2v.5" />
+        </symbol>
+        <symbol id="i-cross" viewBox="0 0 24 24">
+          <circle cx="12" cy="12" r="7" />
+          <path d="M12 1v6m0 10v6M1 12h6m10 0h6" />
+          <path d="M11.5 12h1" />
+        </symbol>
+        <symbol id="i-users" viewBox="0 0 24 24">
+          <circle cx="9" cy="8" r="3" />
+          <path d="M3 20v-2a6 6 0 0 1 12 0v2m1-15a3 3 0 0 1 0 6m2 3a5 5 0 0 1 3 5" />
+        </symbol>
+        <symbol id="i-plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
+        <symbol id="i-link" viewBox="0 0 24 24">
+          <path
+            d="m9 15 6-6m-2-2 2-2a4 4 0 0 1 6 6l-4 4a4 4 0 0 1-5 0m-1 2-2 2a4 4 0 0 1-6-6l4-4a4 4 0 0 1 5 0"
+          />
+        </symbol>
+        <symbol id="i-anchor" viewBox="0 0 24 24">
+          <path d="M12 2v4m0 12v4M2 12h4m12 0h4" />
+          <circle cx="12" cy="12" r="6" />
+          <circle cx="12" cy="12" r="1" />
+        </symbol>
+        <symbol id="i-map" viewBox="0 0 24 24"><path d="m2 18 7-12 4 7 3-5 6 10zM6 12l3 1 2-3" /></symbol>
+        <symbol id="i-mouse" viewBox="0 0 24 24">
+          <rect x="6" y="2" width="12" height="20" rx="6" />
+          <path d="M12 3v6m-6 1h12" />
+        </symbol>
+        <symbol id="i-move" viewBox="0 0 24 24">
+          <path d="M12 2v20M2 12h20m-13-7 3-3 3 3m-6 14 3 3 3-3M5 9l-3 3 3 3m14-6 3 3-3 3" />
+        </symbol>
+        <symbol id="i-check" viewBox="0 0 24 24"><path d="m4 12 5 5L20 6" /></symbol>
+        <symbol id="i-close" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18" /></symbol>
+        <symbol id="i-sliders" viewBox="0 0 24 24">
+          <path d="M3 6h7m4 0h7M3 12h12m4 0h2M3 18h3m4 0h11m-11-15v6m5 0v6m-9 0v6" />
+        </symbol>
+        <symbol id="i-play" viewBox="0 0 24 24"><path d="m8 5 11 7-11 7z" /></symbol>
+        <symbol id="i-copy" viewBox="0 0 24 24">
+          <rect x="8" y="8" width="12" height="13" rx="1" />
+          <path d="M16 5V3H3v13h2" />
+        </symbol>
+      </defs>
+    </svg>
+    <header>
+      <div class="nav">
+        <div class="brand">
+          <img src="./icon.svg" width="38" height="38" alt="" />
+          <div><strong>鼠标枪</strong><span>MOUSE GUN</span></div>
+        </div>
+        <nav>
+          <button class="nav-btn" data-music aria-label="背景音乐" aria-pressed="true">
+            <svg><use href="#i-music" /></svg><span>音乐</span>
+          </button>
+          <button class="nav-btn" id="sound" aria-pressed="true">
+            <svg><use href="#i-sound" /></svg><span>音效</span></button
+          ><button class="nav-btn" id="help">
+            <svg><use href="#i-help" /></svg><span>玩法说明</span>
+          </button>
+        </nav>
+      </div>
+    </header>
+    <main>
+      <section class="arena-section" aria-labelledby="title">
+        <div class="sectionline">
+          <div class="heading">
+            <span class="heading-mark"></span>
+            <h1 id="title">决斗场</h1>
+            <span class="en main-en">DUEL ARENA</span>
+          </div>
+          <span class="status" id="phase"><i></i><span>准备阶段</span></span>
+        </div>
+        <div class="cabinet">
+          <div id="arena-slot">
+            <div id="viewport">
+              <canvas
+                id="field"
+                width="1120"
+                height="384"
+                aria-label="双人决斗场，左右各占半场。移动鼠标甩枪，按左键开火。"
+                tabindex="0"
+              ></canvas>
+              <div class="hud">
+                <div class="hudbox">
+                  <div class="hudhead">
+                    <b class="player-num">P1</b><strong id="name0">玩家一</strong
+                    ><span class="vital"><b id="hp0">100</b> HP</span>
+                  </div>
+                  <div class="bar"><i id="bar0"></i></div>
+                  <div class="magazine">
+                    <span>弹匣 <b id="ammo0"></b></span><span class="reload-label" id="reload-label0"></span>
+                  </div>
+                  <progress
+                    class="reload-meter"
+                    id="reload0"
+                    max="100"
+                    value="0"
+                    aria-label="P1 换弹进度"
+                    hidden
+                  ></progress>
+                </div>
+                <div class="versus">VS</div>
+                <div class="hudbox right">
+                  <div class="hudhead">
+                    <b class="player-num">P2</b><strong id="name1">玩家二</strong
+                    ><span class="vital"><b id="hp1">100</b> HP</span>
+                  </div>
+                  <div class="bar"><i id="bar1"></i></div>
+                  <div class="magazine">
+                    <span>弹匣 <b id="ammo1"></b></span><span class="reload-label" id="reload-label1"></span>
+                  </div>
+                  <progress
+                    class="reload-meter"
+                    id="reload1"
+                    max="100"
+                    value="0"
+                    aria-label="P2 换弹进度"
+                    hidden
+                  ></progress>
+                </div>
+              </div>
+              <div id="intro-caption" aria-live="polite">
+                <span id="intro-role"></span><strong id="intro-gun"></strong>
+              </div>
+              <div id="round-overlay" hidden>
+                <div>
+                  <small id="overlay-en"></small><strong id="overlay-title"></strong
+                  ><span id="overlay-text"></span
+                  ><button id="overlay-action" class="primary" hidden>再来一局</button>
+                </div>
+              </div>
+            </div>
+          </div>
+          <div class="stagefoot">
+            <div class="map">
+              <svg><use href="#i-map" /></svg><b>荒漠峡谷</b><span class="en">DUST CANYON</span>
+            </div>
+            <div class="hints">
+              <span
+                ><svg><use href="#i-move" /></svg>移动鼠标甩枪</span
+              ><span
+                ><svg><use href="#i-mouse" /></svg>左键开火</span
+              >
+            </div>
+          </div>
+        </div>
+      </section>
+      <div class="panels">
+        <section class="panel loadout">
+          <div class="panelhead">
+            <svg><use href="#i-sliders" /></svg>
+            <h2>武器配置</h2>
+            <span class="en">LOADOUT</span>
+          </div>
+          <div class="weapons" id="weapons"></div>
+          <div class="anchor-row">
+            <div class="anchor-label">
+              <svg><use href="#i-anchor" /></svg><strong>鼠标锚点</strong>
+            </div>
+            <div class="anchors" id="anchors">
+              <button data-preset="0">后端</button><button data-preset="1">中部</button
+              ><button data-preset="2">前端</button><button id="custom" data-preset="-1">自定</button>
+            </div>
+          </div>
+        </section>
+        <section class="panel room">
+          <div class="panelhead">
+            <svg><use href="#i-users" /></svg>
+            <h2>对战房间</h2>
+            <span class="en">GAME ROOM</span>
+          </div>
+          <div id="home-actions">
+            <button id="create" class="primary wide">
+              <svg><use href="#i-plus" /></svg>创建房间</button
+            ><button id="join" class="secondary wide">
+              <svg><use href="#i-link" /></svg>通过 IP 加入</button
+            ><button id="practice" class="text-btn">
+              <svg><use href="#i-cross" /></svg>单人试枪
+            </button>
+          </div>
+          <div id="room-actions" hidden>
+            <div id="room-info" class="room-info"></div>
+            <button id="invite" class="invite" hidden title="复制 IP 和端口">
+              <span id="addr"></span><svg><use href="#i-copy" /></svg></button
+            ><button id="ready" class="primary wide">准备就绪</button
+            ><button id="leave" class="text-btn">退出房间</button>
+          </div>
+        </section>
+      </div>
+      <footer>
+        <span><i class="live-dot"></i>局域网 P2P 联机</span
+        ><span class="en">MOUSE GUN <b>/</b> PLAYTEST v0.1</span>
+      </footer>
+    </main>
+    <dialog id="dialog">
+      <div class="dialog-top">
+        <h2 id="dialog-title"></h2>
+        <button class="icon-btn" id="close" aria-label="关闭">
+          <svg><use href="#i-close" /></svg>
+        </button>
+      </div>
+      <div id="dialog-body"></div>
+    </dialog>
+    <div class="toast" id="toast" role="status" hidden></div>
+    <script type="module" src="./app.js"></script>
+  </body>
+</html>
