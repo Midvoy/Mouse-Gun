@@ -518,9 +518,9 @@ async function connect(host, code) {
       statusText = '对手已加入，正在建立直连…';
       refresh();
     },
-    left: () => {
+    left: (reason) => {
       if (net !== session) return;
-      statusText = '对手已离开，等待新玩家加入';
+      statusText = reason || '对手已离开，等待新玩家加入';
       configs[1] = config(2);
       lobby();
     },

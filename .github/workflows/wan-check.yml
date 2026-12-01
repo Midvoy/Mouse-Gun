@@ -1,24 +1,64 @@
 name: Check Pages multiplayer
-on:
-  workflow_dispatch:
-    inputs:
-      test_room:
-        description: '8-letter/digit code of a disposable test room on the live Pages site'
-        required: true
-        type: string
+on: workflow_dispatch
 permissions:
   contents: read
+
 jobs:
-  guest:
-    runs-on: ubuntu-latest
-    timeout-minutes: 4
+  host:
+    runs-on: macos-latest
+    timeout-minutes: 6
     steps:
       - uses: actions/checkout@v4
         with:
           persist-credentials: false
-      - name: Install browser test driver
-        run: npm install --prefix "$RUNNER_TEMP/wan" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
-      - name: Join from a separate network and verify a shot acknowledged by the host
+      - name: Open a test room on the live site
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wan" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          NODE_PATH="$RUNNER_TEMP/wan/node_modules" node .github/scripts/wan-check.cjs host > "$RUNNER_TEMP/host.log" 2>&1 &
+          for i in {1..50}; do
+            if [ -s "$RUNNER_TEMP/room.txt" ]; then exit 0; fi
+            if [ -f "$RUNNER_TEMP/host.done" ]; then break; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/host.log"
+          exit 1
+      - uses: actions/upload-artifact@v4
+        with:
+          name: disposable-room
+          path: ${{ runner.temp }}/room.txt
+          retention-days: 1
+      - name: Wait for the move sent by the other network
+        run: |
+          for i in {1..155}; do
+            if [ -f "$RUNNER_TEMP/host.done" ]; then break; fi
+            sleep 1
+          done
+          cat "$RUNNER_TEMP/host.log"
+          test "$(cat "$RUNNER_TEMP/host.done")" = pass
+
+  guest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 6
+    permissions:
+      contents: read
+      actions: read
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Prepare browser and wait for the other machine
         env:
-          TEST_ROOM: ${{ inputs.test_room }}
-        run: NODE_PATH="$RUNNER_TEMP/wan/node_modules" node .github/scripts/wan-guest.cjs
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          npm install --prefix "$RUNNER_TEMP/wan" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+          for i in {1..45}; do
+            if gh api "repos/$GITHUB_REPOSITORY/actions/runs/$GITHUB_RUN_ID/artifacts" --jq '.artifacts[].name' | grep -qx disposable-room; then exit 0; fi
+            sleep 3
+          done
+          exit 1
+      - uses: actions/download-artifact@v4
+        with:
+          name: disposable-room
+          path: ${{ runner.temp }}
+      - name: Play one round over the public internet
+        run: NODE_PATH="$RUNNER_TEMP/wan/node_modules" node .github/scripts/wan-check.cjs guest

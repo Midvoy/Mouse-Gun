@@ -79,12 +79,13 @@ export class OnlineRoom {
     const current = () => !this.closed && this.connection === connection;
     const lost = () => {
       if (!current()) return;
+      const wasConnected = this.connected;
       clearTimeout(this.timer);
       this.connection = null;
       this.connected = false;
       connection.close();
-      if (this.host && !this.peer.disconnected) this.handlers.left();
-      else this.handlers.error('对方已离开或连接已断开。');
+      if (this.host && !this.peer.disconnected) this.handlers.left(wasConnected ? undefined : directFailure);
+      else this.handlers.error(wasConnected ? '对方已离开或连接已断开。' : directFailure);
     };
     const accept = () => {
       clearTimeout(this.timer);
