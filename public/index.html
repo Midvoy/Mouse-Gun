@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="zh-CN">
+<html lang="zh-CN" data-rooms="lan">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width,initial-scale=1" />
@@ -197,7 +197,7 @@
             <button id="create" class="primary wide">
               <svg><use href="#i-plus" /></svg>创建房间</button
             ><button id="join" class="secondary wide">
-              <svg><use href="#i-link" /></svg>通过 IP 加入</button
+              <svg><use href="#i-link" /></svg><span id="join-label">通过 IP 加入</span></button
             ><button id="practice" class="text-btn">
               <svg><use href="#i-cross" /></svg>单人试枪
             </button>
@@ -212,7 +212,7 @@
         </section>
       </div>
       <footer>
-        <span><i class="live-dot"></i>局域网 P2P 联机</span
+        <span><i class="live-dot"></i><span id="network-label">局域网 P2P 联机</span></span
         ><span class="en">MOUSE GUN <b>/</b> PLAYTEST v0.1</span>
       </footer>
     </main>

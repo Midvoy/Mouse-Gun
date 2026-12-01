@@ -206,6 +206,19 @@ export function makeWorld(configs, height = H) {
     })),
   };
 }
+// Only accept complete renderable frames from the other browser.
+export function validSnapshot(w) {
+  if (!w || !Number.isFinite(w.time) || w.time < 0 ||
+      !Number.isFinite(w.height) || w.height < 320 || w.height > 2400 ||
+      ![null, -1, 0, 1].includes(w.winner) ||
+      !Array.isArray(w.players) || w.players.length !== 2 ||
+      !Array.isArray(w.bullets) || w.bullets.length > 128) return false;
+  const finite = (v) => Number.isFinite(v) && Math.abs(v) < 1e9;
+  return w.players.every((p, side) => p && p.side === side && Number.isInteger(p.gun) && guns[p.gun] &&
+    [p.x, p.y, p.ax, p.ay, p.a, p.hp, p.ammo, p.reloadElapsed, p.reloadAfter, p.hits, p.shots].every(finite) &&
+    p.hp >= 0 && p.hp <= 100 && p.ammo >= 0 && p.ammo <= guns[p.gun].magazine) &&
+    w.bullets.every(b => b && (b.side === 0 || b.side === 1) && [b.x, b.y, b.vx, b.vy].every(finite));
+}
 export function worldPoint(p, gx, gy) {
   const s = guns[p.gun].scale,
     x = (gx - p.ax) * s,

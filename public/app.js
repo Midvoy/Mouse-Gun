@@ -1,9 +1,19 @@
-import { W, H, STEP, guns, config, cleanConfig, nearestAnchor, makeWorld, tick, bot, clamp } from './game.js';
+import { W, H, STEP, guns, config, cleanConfig, nearestAnchor, makeWorld, validSnapshot, tick, bot, clamp } from './game.js';
 import { thumbnail } from './art.js';
 import { Arena, fieldView, INTRO_MS, StageTransition } from './arena.js';
 import { PeerRoom } from './peer.js';
 
 const $ = (id) => document.getElementById(id);
+const online = document.documentElement.dataset.rooms === 'online' ? await import('./online-room.js') : null;
+const inviteLabel = online ? '房间码' : 'IP 和端口';
+const roomHelp = online
+  ? '房主创建房间并私发 8 位房间码。朋友打开同一网址，点「输入房间码」加入。双方准备后开战。'
+  : '房主点击房间地址复制 IP 和端口，朋友点「通过 IP 加入」并粘贴。异地组网时请使用房主的虚拟 IP。';
+if (online) {
+  $('join-label').textContent = '输入房间码';
+  $('network-label').textContent = '公网 P2P 联机';
+  $('invite').title = '复制房间码';
+}
 const icon = (name) => '<svg aria-hidden="true"><use href="#i-' + name + '"/></svg>';
 const arena = new Arena($('field')),
   dialog = $('dialog');
@@ -158,7 +168,7 @@ dialog.addEventListener('click', (e) => {
 $('help').onclick = () =>
   modal(
     '玩法说明',
-    '<ul><li>选择枪械与鼠标锚点。自定锚点时，直接点枪身上的位置。</li><li>房主点击房间地址复制 IP 和端口，朋友点「通过 IP 加入」并粘贴。异地可先用 ZeroTier 加入同一虚拟局域网，再由房主通过自己的虚拟 IP 打开游戏并创建房间。</li><li>在自己的半场移动鼠标，枪会绕锚点摆动。试着向侧面轻甩，再停住鼠标。</li><li>按住左键持续开火。每种枪都有不同的固定后坐力度，每次开火的后坐方向会略有变化。</li><li>弹匣打空会自动换弹。鼠标连续静止 0.5 秒后换弹条开始推进，移动会暂停，停稳后接着装填。</li><li>子弹击中对手的枪身即可扣血，先将对手的 100 HP 打到零即可获胜。</li><li>青绿色短弹是你的射击，带红色长尾的亮弹来自对手。战斗中按 Esc 或右击可打开对战菜单。</li></ul>',
+    '<ul><li>选择枪械与鼠标锚点。自定锚点时，直接点枪身上的位置。</li><li>' + roomHelp + '</li><li>在自己的半场移动鼠标，枪会绕锚点摆动。试着向侧面轻甩，再停住鼠标。</li><li>按住左键持续开火。每种枪都有不同的固定后坐力度，每次开火的后坐方向会略有变化。</li><li>弹匣打空会自动换弹。鼠标连续静止 0.5 秒后换弹条开始推进，移动会暂停，停稳后接着装填。</li><li>子弹击中对手的枪身即可扣血，先将对手的 100 HP 打到零即可获胜。</li><li>青绿色短弹是你的射击，带红色长尾的亮弹来自对手。战斗中按 Esc 或右击可打开对战菜单。</li></ul>',
   );
 guns.forEach((g, id) => {
   const b = document.createElement('button');
@@ -416,6 +426,7 @@ $('overlay-action').onclick = () => {
 };
 function receive(msg) {
   if (mode !== 'net') return;
+  if ((msg.type === 'state' || msg.type === 'end') && (side !== 1 || !validSnapshot(msg.w))) return;
   if (msg.type === 'kit' && phase === 'setup') {
     configs[1 - side] = cleanConfig(msg.cfg);
     ready[1 - side] = msg.ready === true;
@@ -424,7 +435,7 @@ function receive(msg) {
     maybeStart();
   }
   if (
-    msg.type === 'start' &&
+    msg.type === 'start' && Number.isSafeInteger(msg.id) && msg.id > 0 &&
     side === 1 &&
     phase === 'setup' &&
     Array.isArray(msg.configs) &&
@@ -487,7 +498,7 @@ function finish() {
   $('overlay-action').textContent = '再来一局';
   refresh();
 }
-async function connect(host) {
+async function connect(host, code) {
   if (busy || mode !== 'home') return;
   busy = true;
   const mine = configs[0];
@@ -498,7 +509,8 @@ async function connect(host) {
   statusText = host ? '正在创建房间…' : '正在连接房主…';
   preview();
   refresh();
-  const session = new PeerRoom(host, {
+  const Room = online ? online.OnlineRoom : PeerRoom;
+  const session = new Room(host, {
     error: (msg) => {
       if (net === session) home(msg);
     },
@@ -520,20 +532,21 @@ async function connect(host) {
       notice('双方已直连，可以准备了。');
     },
     message: receive,
-  });
+  }, code);
   net = session;
   try {
     const result = await session.open();
     if (net !== session || !result) return;
     if (host) {
-      address = (pageHasRoomIP ? location.hostname : result.address) + ':' + result.port;
-      statusText = '等待对手加入 · 点击复制 IP 和端口';
+      address = online ? result.code : (pageHasRoomIP ? location.hostname : result.address) + ':' + result.port;
+      statusText = '等待对手加入 · 点击复制' + inviteLabel;
     }
     busy = false;
     refresh();
   } catch (e) {
     if (net === session)
-      home(e.message === 'Failed to fetch' ? '无法连接房间服务，请从房主的 IP 地址打开游戏。' : e.message);
+      home(online && e instanceof TypeError ? '无法加载公网联机组件，请刷新页面再试。' :
+        e.message === 'Failed to fetch' ? '无法连接房间服务，请从房主的 IP 地址打开游戏。' : e.message);
   }
 }
 $('create').onclick = () => connect(true);
@@ -542,14 +555,14 @@ $('invite').onclick = async () => {
   if (navigator.clipboard?.writeText) {
     try {
       await navigator.clipboard.writeText(roomAddress);
-      notice('已复制 IP 和端口');
+      notice('已复制' + inviteLabel);
       return;
     } catch {}
   }
   // Plain HTTP on a LAN can still copy a selected field from a click handler.
   modal(
-    '复制房间地址',
-    '<p>按 Ctrl+C 或 ⌘C 复制，然后发给对手。</p><label>IP 和端口<input id="copy-address" readonly></label>',
+    '复制' + inviteLabel,
+    '<p>按 Ctrl+C 或 ⌘C 复制，然后发给对手。</p><label>' + inviteLabel + '<input id="copy-address" readonly></label>',
   );
   const input = $('copy-address');
   input.value = roomAddress;
@@ -558,11 +571,27 @@ $('invite').onclick = async () => {
   try {
     if (document.execCommand('copy')) {
       dialog.close();
-      notice('已复制 IP 和端口');
+      notice('已复制' + inviteLabel);
     }
   } catch {}
 };
 $('join').onclick = () => {
+  if (online) {
+    modal('输入房间码',
+      '<p>输入房主发来的 8 位房间码。</p><form id="code-form"><label>房间码<input id="room-code" placeholder="例如 K8MF3R7P" maxlength="18" autocomplete="off" autocapitalize="characters" spellcheck="false" required></label><div id="join-error" class="error" role="alert"></div><button class="primary wide" type="submit">加入房间</button></form>');
+    $('room-code').focus();
+    $('code-form').onsubmit = (e) => {
+      e.preventDefault();
+      const code = online.normalizeCode($('room-code').value);
+      if (!code) {
+        $('join-error').textContent = '请输入完整的 8 位房间码。';
+        return;
+      }
+      dialog.close();
+      connect(false, code);
+    };
+    return;
+  }
   modal(
     '通过 IP 加入',
     '<p>粘贴房主复制的 IP 和端口。异地组网时请使用房主的虚拟 IP。</p><form id="join-form"><label>房主地址<input id="ip" placeholder="192.168.1.20:4173" autocomplete="off" spellcheck="false" required></label><div id="join-error" class="error" role="alert"></div><button class="primary wide" type="submit">加入房间</button></form>',
@@ -745,7 +774,7 @@ setInterval(() => {
 preview();
 refresh();
 requestAnimationFrame(frame);
-if (initialQuery.get('join') === '1') {
+if (!online && initialQuery.get('join') === '1') {
   history.replaceState(null, '', location.pathname);
   connect(false);
 }

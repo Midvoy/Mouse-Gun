@@ -1,0 +1,24 @@
+name: Check Pages multiplayer
+on:
+  workflow_dispatch:
+    inputs:
+      test_room:
+        description: '8-letter/digit code of a disposable test room on the live Pages site'
+        required: true
+        type: string
+permissions:
+  contents: read
+jobs:
+  guest:
+    runs-on: ubuntu-latest
+    timeout-minutes: 4
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - name: Install browser test driver
+        run: npm install --prefix "$RUNNER_TEMP/wan" --ignore-scripts --no-audit --no-fund playwright-core@1.56.1
+      - name: Join from a separate network and verify a shot acknowledged by the host
+        env:
+          TEST_ROOM: ${{ inputs.test_room }}
+        run: NODE_PATH="$RUNNER_TEMP/wan/node_modules" node .github/scripts/wan-guest.cjs
